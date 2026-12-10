@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ${BACKEND_IMAGE:-localhost:5000/vion-arena-backend:dev}
+    image: ${BACKEND_IMAGE:-${REGISTRY_ENDPOINT:-registry.vion.test:80}/vion-arena-backend:dev}
     restart: unless-stopped
     environment:
       APP_NAME: vion-arena-backend
@@ -23,7 +23,7 @@ services:
       - internal
 
   frontend:
-    image: ${FRONTEND_IMAGE:-localhost:5000/vion-arena-frontend:dev}
+    image: ${FRONTEND_IMAGE:-${REGISTRY_ENDPOINT:-registry.vion.test:80}/vion-arena-frontend:dev}
     restart: unless-stopped
     depends_on:
       - backend
