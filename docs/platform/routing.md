@@ -17,9 +17,9 @@ Current routed hostnames:
 - `jenkins.vion.test`
 - `grafana.vion.test`
 - `cadvisor.vion.test`
-- `registry.localhost`
+- `registry.vion.test`
 
-The registry also exposes a direct Docker endpoint on `localhost:5000`, but that is not a Traefik-routed hostname. Use the routed hostname for browser-style HTTP access and the direct port for Docker CLI operations.
+The registry is routed through Traefik and should use the same LAN endpoint for browser-style HTTP access and Docker CLI operations: `registry.vion.test:80`.
 
 ## Label Pattern
 
@@ -69,18 +69,16 @@ There are two local-development approaches in this repo:
 1. Use `dnsmasq` with the optional `dns` profile for wildcard `*.vion.test` resolution.
 2. Skip wildcard DNS and add manual host entries for the few services you need.
 
-## Observed Inconsistency
+## Registry Routing
 
-Most routed services use `*.vion.test`, but the registry uses `registry.localhost`.
-
-That works locally, but if you want a cleaner mental model in another repo, normalize to one scheme. The simplest choice is to make everything use the same wildcard domain, for example `*.game.test`.
+The registry deliberately uses the same wildcard DNS pattern as the other services. Docker clients need the exact HTTP endpoint in their insecure registry configuration, for example `registry.vion.test:80`.
 
 ## Minimal Example For A New App
 
 ```yaml
 services:
   game-api:
-    image: registry.game.test/game-api:dev
+    image: registry.game.test:80/game-api:dev
     labels:
       - traefik.enable=true
       - traefik.http.routers.game-api.rule=Host(`api.game.test`)

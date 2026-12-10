@@ -5,8 +5,8 @@ The stack includes a local Docker Registry service for storing built images clos
 ## Current Service Definition
 
 - image: `registry:2`
-- routed hostname: `registry.localhost`
-- direct Docker endpoint: `localhost:5000`
+- routed hostname: `registry.vion.test`
+- Docker endpoint: `registry.vion.test:80`
 - internal app port: `5000`
 - debug and metrics port: `5001`
 - persistent volume: `registry-data`
@@ -31,17 +31,30 @@ REGISTRY_HTTP_DEBUG_PROMETHEUS_PATH=/metrics
 The service is exposed through Traefik with:
 
 ```yaml
-- traefik.http.routers.registry.rule=Host(`registry.localhost`)
+- traefik.http.routers.registry.rule=Host(`registry.vion.test`)
 - traefik.http.services.registry.loadbalancer.server.port=5000
 ```
 
-It is also published directly on the host as:
+The base platform does not publish the registry directly on a host-only port. Docker clients should push and pull through the LAN route:
 
 ```text
-localhost:5000
+registry.vion.test:80
 ```
 
-That direct port is the reliable endpoint for `docker push` and `docker pull` on this machine.
+Every Docker daemon that pushes or pulls images from this HTTP registry must include the exact endpoint in its insecure registry list:
+
+```json
+{
+  "insecure-registries": ["registry.vion.test:80"]
+}
+```
+
+The registry hostname must also resolve on the Docker host before Compose can pull application images:
+
+```bash
+getent hosts registry.vion.test
+sh scripts/validate-config.sh --strict
+```
 
 The registry is also labeled for:
 
@@ -53,19 +66,19 @@ The registry is also labeled for:
 Build and tag:
 
 ```bash
-docker build -t localhost:5000/my-team/game-api:dev .
+docker build -t registry.vion.test:80/my-team/game-api:dev .
 ```
 
 Push:
 
 ```bash
-docker push localhost:5000/my-team/game-api:dev
+docker push registry.vion.test:80/my-team/game-api:dev
 ```
 
 Use in Compose:
 
 ```yaml
-image: localhost:5000/my-team/game-api:dev
+image: registry.vion.test:80/my-team/game-api:dev
 ```
 
 ## Reusing This In A Game Repo
@@ -76,13 +89,11 @@ This is useful when:
 - CI should publish artifacts into a local environment
 - staging or LAN environments should keep running without cloud dependencies
 
-Suggested hostname normalization for a new repo:
+Suggested hostname pattern for a new repo:
 
 - `registry.game.test`
 
-That would better match the wildcard DNS pattern used by the other services.
-
-If you do normalize the hostname in another repo, it is still worth keeping a direct host port for Docker CLI use unless you are also setting up a DNS name that Docker can reliably resolve on every machine.
+Use a single LAN DNS name everywhere: Jenkins, developer machines, deployment compose files, and app docs.
 
 ## Important Security Note
 
@@ -94,4 +105,4 @@ Current limitations:
 - no authentication
 - no image signing or policy enforcement
 
-If the new repo will deploy outside a trusted LAN, add auth and TLS or use a managed registry.
+If customers want image names without `:80` and without Docker insecure-registry setup, add HTTPS on `443` with certificates trusted by every Docker client. If the stack will deploy outside a trusted LAN, add auth and TLS or use a managed registry.

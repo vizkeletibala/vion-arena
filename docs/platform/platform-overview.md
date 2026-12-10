@@ -34,7 +34,7 @@ This docs folder mirrors those decisions in a format that is easier for another 
 | Service | Role | Main Access |
 | --- | --- | --- |
 | Traefik | Reverse proxy and router | `http://traefik.vion.test` and `http://localhost:8080` |
-| Registry | Docker image registry | `http://registry.localhost` and `localhost:5000` |
+| Registry | Docker image registry | `http://registry.vion.test/v2/` and `registry.vion.test:80` |
 | Jenkins | CI/CD server | `http://jenkins.vion.test` and `http://localhost:8081` |
 | Prometheus | Metrics backend | `http://localhost:9090` |
 | Grafana | Dashboards and logs | `http://grafana.vion.test` and `http://localhost:3000` |
@@ -97,5 +97,5 @@ For a game project, this stack can stay mostly unchanged. The main work is to:
 - Jenkins has access to `/var/run/docker.sock`, so it can build and run Docker workloads on the host.
 - Jenkins uses a custom image based on `jenkins/jenkins:lts-jdk17` with Docker CLI and Docker Compose plugin preinstalled.
 - When Jenkins launches helper containers against the host Docker daemon, container-internal paths should not be bind-mounted with `-v "$PWD":...`; shared-volume approaches such as `--volumes-from` are safer.
-- The registry currently has no auth or TLS in this local stack.
-- The routing setup mixes `*.vion.test` with `registry.localhost`; see `routing.md` and `registry.md` for the implication.
+- The registry currently has no auth or TLS in this LAN/internal stack.
+- Docker clients that push or pull from the LAN registry must configure `registry.vion.test:80` as an insecure registry.

@@ -23,12 +23,28 @@ docker compose --profile dns up -d dnsmasq
 - Prometheus: `http://localhost:9090`
 - Grafana: `http://localhost:3000` or `http://grafana.vion.test`
 - cAdvisor: `http://localhost:8083` or `http://cadvisor.vion.test`
-- Registry HTTP route: `http://registry.localhost`
-- Registry Docker endpoint: `localhost:5000`
+- Registry HTTP route: `http://registry.vion.test/v2/`
+- Registry Docker endpoint: `registry.vion.test:80`
 
 ## DNS Strategy
 
-The README describes a one-step team DNS flow using a wildcard `*.vion.test` domain through `dnsmasq`.
+The README describes a one-step team DNS flow using a wildcard `*.vion.test` domain through `dnsmasq`. Docker clients that push or pull images also need `registry.vion.test:80` configured as an insecure registry.
+
+For single-machine testing before wildcard DNS is configured, add a local hosts entry such as:
+
+```text
+127.0.0.1 registry.vion.test
+127.0.0.1 arena.vion.test
+127.0.0.1 api.arena.vion.test
+```
+
+Then add the insecure registry entry to `/etc/docker/daemon.json` and restart Docker:
+
+```json
+{
+  "insecure-registries": ["registry.vion.test:80"]
+}
+```
 
 That is convenient for:
 
